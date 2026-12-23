@@ -5,7 +5,7 @@
 ;; Slightly smaller default height for HiDPI monitors.
 (let ((height (pcase (system-name)
                 ("opal" 80)   ; desktop
-                ("laptop" 100) ; laptop
+                ("laptop" 180) ; laptop
                 (_ 210))))
   (set-face-attribute 'default nil :font "Maple Mono" :height height))
 ;; Alternative fonts (uncomment to use):
@@ -52,6 +52,13 @@
 (use-package doom-themes
   :custom-face (cursor ((t (:background "Red"))))
   :config
+  ;; Backport Doom's fix for Emacs 31 face cycles before generating any theme.
+  ;; Otherwise Corfu's child frame can fall back to Gnus's reverse inheritance.
+  ;; https://github.com/doomemacs/themes/commit/d114523
+  (require 'doom-themes-base)
+  (let ((face (assq 'gnus-group-news-low-empty doom-themes-base-faces)))
+    (when face
+      (setcdr face '(:inherit 'gnus-group-mail-1-empty :weight 'normal))))
   (doom-themes-visual-bell-config)
   (doom-themes-org-config)
 					; (load-theme 'doom-dark+ t)

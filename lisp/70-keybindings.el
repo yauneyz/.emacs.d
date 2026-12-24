@@ -148,6 +148,9 @@
 (evil-define-key 'normal 'global (kbd "M-h") #'elscreen-previous)
 (evil-define-key 'normal 'global (kbd "M-l") #'elscreen-next)
 
+;; Global so it also works in insert state, vterm and Treemacs.
+(global-set-key (kbd "C-S-f") #'my/toggle-maximize-window)
+
 ;; Origami Folding ----------------------------------------------------------------
 (evil-define-key 'normal 'global (kbd "za")   #'origami-toggle-node)
 (evil-define-key 'normal 'global (kbd "zA")   #'origami-recursively-toggle-node) ; cycle closed/open/open-rec

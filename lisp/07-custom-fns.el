@@ -274,6 +274,63 @@ If the switch is canceled, close the new window."
 (global-set-key (kbd "C-x 4 }") #'my/consult-switch-buffer-right)
 (global-set-key (kbd "C-x 4 {") #'my/consult-switch-buffer-below)
 
+;; --- Temporary window maximize
+(defvar my/maximized-windows nil
+  "Alist of (KEY . (WINDOW . CONFIGURATION)) for maximized windows.
+KEY comes from `my/maximize--key', so each elscreen toggles independently.")
+
+(defun my/maximize--key ()
+  "Return a key identifying the current frame and elscreen."
+  (cons (selected-frame)
+        (and (fboundp 'elscreen-get-current-screen)
+             (elscreen-get-current-screen))))
+
+(defun my/maximize--prune ()
+  "Forget layouts whose frame or elscreen no longer exists."
+  (setq my/maximized-windows
+        (seq-filter
+         (lambda (entry)
+           (let ((frame (caar entry))
+                 (screen (cdar entry)))
+             (and (frame-live-p frame)
+                  (or (null screen)
+                      (with-selected-frame frame
+                        (memq screen (elscreen-get-screen-list)))))))
+         my/maximized-windows)))
+
+;; Screen numbers are reused, so a killed screen must not leave its layout behind.
+(add-hook 'elscreen-kill-hook #'my/maximize--prune)
+
+(defun my/toggle-maximize-window ()
+  "Maximize the selected window, or restore the layout from before maximizing.
+Restoring keeps the current position in the maximized window if it still
+shows the same buffer."
+  (interactive)
+  (when (window-minibuffer-p)
+    (user-error "Cannot maximize the minibuffer"))
+  (let* ((key (my/maximize--key))
+         (saved (cdr (assoc key my/maximized-windows)))
+         (window (car saved)))
+    (setq my/maximized-windows (assoc-delete-all key my/maximized-windows))
+    (cond
+     ((window-live-p window)
+      (let ((buffer (window-buffer window))
+            (point (window-point window))
+            (start (window-start window)))
+        (set-window-configuration (cdr saved))
+        (when (and (window-live-p window)
+                   (eq (window-buffer window) buffer))
+          (set-window-start window start t)
+          (set-window-point window point))))
+     ((one-window-p t)
+      (message "Only one window"))
+     (t
+      (let ((configuration (current-window-configuration))
+            ;; Also hide side windows and Treemacs, which normally resist this.
+            (ignore-window-parameters t))
+        (delete-other-windows)
+        (push (cons key (cons (selected-window) configuration))
+              my/maximized-windows))))))
 
 (provide '07-custom-fns)
 ;;; 07-custom-fns.el ends here
